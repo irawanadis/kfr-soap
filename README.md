@@ -7,7 +7,7 @@ Alamat aplikasi: https://irawanadis.github.io/kfr-soap/
 ## Alur
 
 1. **Pasien**: identitas, kondisi utama dan fasenya, anamnesis.
-2. **Periksa**: tanda vital (dengan penghitung nadi dan napas), pemeriksaan fisik, dan 246 tes atau skor. 6MWT punya timer 6 menit, penghitung lintasan, aba-aba suara tiap menit, persen prediksi, VO2, dan METs.
+2. **Periksa**: tanda vital (dengan penghitung nadi dan napas), pemeriksaan fisik, dan 253 tes atau skor. 6MWT punya timer 6 menit, penghitung lintasan, aba-aba suara tiap menit, persen prediksi, VO2, dan METs.
 3. **Rencana**: saran masalah, tujuan, program, dan edukasi menurut kondisi. Semua saran harus dipilih, tidak ada yang masuk sendiri.
 4. **SOAP**: teks siap salin per bagian atau sekaligus.
 
