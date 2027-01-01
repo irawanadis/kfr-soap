@@ -66,7 +66,7 @@ function hPasien() {
   <section class="sheet"><h2>Kondisi utama</h2><p class="muted">Pilih bila ada. Aplikasi akan menyarankan pemeriksaan, masalah, tujuan, dan program yang sesuai.</p><label class="fl">Cari kondisi<input class="txt" id="kq" type="search" placeholder="Contoh: stroke, OA lutut, PPOK" autocomplete="off"></label><div id="kl"></div></section>
   <section class="sheet"><h2>Subjektif</h2>${area('S.ku', 'Keluhan utama')}${area('S.rps', 'Riwayat penyakit sekarang', { r: 3 })}${area('S.rpd', 'Riwayat penyakit dahulu')}${area('S.obat', 'Obat dan alergi')}
    ${area('S.fungsi', 'Riwayat fungsional', { ph: 'Kemampuan sebelum dan sesudah sakit: jalan, naik tangga, mandi, berpakaian' })}${area('S.sosial', 'Sosial dan pekerjaan', { ph: 'Pekerjaan, rumah, tangga, pendamping' })}${area('S.rpk', 'Riwayat keluarga')}${area('S.harap', 'Harapan pasien')}</section>
-  ${maju('periksa', 'Lanjut ke pemeriksaan')}<p class="hps"><button type="button" class="btn ghost del" id="hapus">Hapus data pasien ini</button></p>`;
+  ${maju('periksa', 'Lanjut ke pemeriksaan')}<p class="hps"><button type="button" class="btn ghost del" id="hapus">Hapus data pasien ini</button></p><p class="hps"><a class="tautan" href="simulator/">Latihan dengan pasien virtual</a></p>`;
   const ring = () => { const im = SOAP.imt(P().bb, P().tb, usia()), u = P().lahir && SOAP.umur(P().lahir, P().tgl); $('#ring').textContent = [u && `Usia ${u.th} tahun ${u.bl} bulan`, im && `IMT ${f(im.v)} kg/m²${im.k ? ` (${im.k}, Asia-Pasifik)` : ''}`].filter(Boolean).join('. '); };
   ikat(app, k => { ring(); if (k === 'nama') $(`[data-px="${D.cur}"]`).textContent = isi(P().nama) || 'Tanpa nama'; }); ring();
   $$('[data-px]').forEach(b => b.onclick = () => { D.cur = b.dataset.px; tulis(); rute(); });
