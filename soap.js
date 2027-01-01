@@ -97,15 +97,29 @@ const SOAP = (() => {
         [isi(p.bb) && `BB ${String(p.bb).replace('.', ',')} kg`, isi(p.tb) && `TB ${String(p.tb).replace('.', ',')} cm`, im && `IMT ${f(im.v)} kg/m²${im.k ? ` (${im.k}, Asia-Pasifik)` : ''}`].filter(Boolean).join(', ')]),
         blok('Kepala dan leher', o.kepala), blok('Cor', o.cor), blok('Pulmo', o.pulmo), blok('Abdomen', o.abdomen), blok('Ekstremitas', o.ekstremitas), blok('Ambulasi', o.ambulasi), blok('Status lokalis', o.lokalis), blok('Status neurologis', o.neuro),
         p.res.length ? 'Uji fungsi dan skoring:\n' + p.res.map(x => '- ' + x.teks).join('\n') : '', blok('Pemeriksaan penunjang', o.penunjang)]),
-      A: gabung([blok('Diagnosis medis', a.medis), blok('Gangguan fungsi dan struktur tubuh', daftar(a.fungsi), '\n'), blok('Keterbatasan aktivitas', daftar(a.aktivitas), '\n'), blok('Hambatan partisipasi', daftar(a.partisipasi), '\n'), blok('Faktor penyulit', a.penyulit)]),
+      A: gabung([blok('Diagnosis pengonsul', p.dxk), blok('Diagnosis medis', a.medis), blok('Gangguan fungsi dan struktur tubuh', daftar(a.fungsi), '\n'), blok('Keterbatasan aktivitas', daftar(a.aktivitas), '\n'), blok('Hambatan partisipasi', daftar(a.partisipasi), '\n'), blok('Faktor penyulit', a.penyulit)]),
       P: gabung([blok('Tujuan', daftar(r.tujuan), '\n'), blok('Program KFR', daftar(r.program), '\n'), blok('Medikamentosa', daftar(r.obat), '\n'), blok('Edukasi', daftar(r.edukasi), '\n'), blok('Kewaspadaan dan pemantauan', daftar(r.pantau), '\n'), blok('Evaluasi dan kontrol', r.kontrol)]),
     };
+  }
+  /* resume pendek untuk dibacakan saat visite, tiap pokok satu baris */
+  function resume(p) {
+    const s = p.S, v = p.V, o = p.O, a = p.A, r = p.P, u = usia(p), jalin = t => isi(t).split('\n').map(x => x.trim().replace(/^(-|\d+[.)])\s+/, '').replace(/[.;]+$/, '')).filter(Boolean).join('; ');
+    // hasil beberapa baris (6MWT): cukup jarak, VO2, dan interpretasinya
+    const hasil = t => { const b = isi(t).split('\n').map(x => x.trim()); return jalin(b.length < 2 ? b[0] : [b[0].split(',')[0] + ': ' + (b.filter(x => /^(Jarak|Estimasi|Interpretasi)/.test(x)).join('. ').replace('Interpretasi: ', '') || b.slice(1).join('. '))].join('')); };
+    const baris = (j, ...t) => { const x = t.map(jalin).filter(Boolean); return x.length && `${j}: ${x.join('. ')}.`; };
+    return gabung([
+      [isi(p.nama) || 'Tanpa nama', p.jk && (p.jk === 'P' ? 'perempuan' : 'laki-laki'), u != null && `${u} tahun`, isi(p.rm) && `RM ${p.rm}`, isi(p.ruang)].filter(Boolean).join(', ') + '.',
+      baris('Dikonsulkan dengan', p.dxk), baris('Keluhan', s.ku, s.rps), baris('Riwayat', s.rpd), baris('Fungsi sebelumnya', s.fungsi),
+      baris('Keadaan saat diperiksa', [isi(v.ku) && `keadaan umum ${v.ku}`, isi(v.kes), ttv(v), isi(v.nrs) !== '' && `nyeri NRS ${v.nrs}/10${isi(v.nyeriDi) ? ` di ${v.nyeriDi}` : ''}`].filter(Boolean).join(', ')),
+      baris('Pemeriksaan', o.ambulasi && `ambulasi ${o.ambulasi}`, o.lokalis, o.neuro), ...p.res.map(x => `- ${hasil(x.teks)}.`), baris('Penunjang', o.penunjang),
+      baris('Diagnosis', a.medis), baris('Masalah fungsi', a.fungsi), baris('Keterbatasan aktivitas', a.aktivitas), baris('Hambatan partisipasi', a.partisipasi), baris('Penyulit', a.penyulit),
+      baris('Tujuan', r.tujuan), baris('Program', r.program), baris('Obat', r.obat), baris('Edukasi', r.edukasi), baris('Kewaspadaan', r.pantau), baris('Evaluasi', r.kontrol)]);
   }
   function kepala(p) {
     const u = p.lahir && umur(p.lahir, p.tgl), th = u ? (u.th < 5 ? `${u.th} tahun ${u.bl} bulan` : `${u.th} tahun`) : isi(p.usia) && `${p.usia} tahun`;
     return [[isi(p.nama), isi(p.rm) && `RM ${p.rm}`, p.jk && (p.jk === 'P' ? 'Perempuan' : 'Laki-laki'), th].filter(Boolean).join(', '),
-      [p.tgl && new Date(p.tgl + 'T00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }), isi(p.ruang), isi(p.dpjp) && `DPJP ${p.dpjp}`].filter(Boolean).join(', ')].filter(Boolean).join('\n');
+      [p.tgl && new Date(p.tgl + 'T00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }), isi(p.ruang), isi(p.dpjp) && `DPJP ${p.dpjp}`, isi(p.spv) && `SPV KFR ${p.spv}`].filter(Boolean).join(', ')].filter(Boolean).join('\n');
   }
-  return { f, angka, isi, umur, usia, imt, enam, teksEnam, ringkas, susun, kepala, ttv };
+  return { f, angka, isi, umur, usia, imt, enam, teksEnam, ringkas, susun, resume, kepala, ttv };
 })();
 if (typeof module !== 'undefined') module.exports = SOAP;

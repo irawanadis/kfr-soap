@@ -28,3 +28,5 @@ details.d>summary{min-height:48px;display:flex;align-items:center;font-weight:65
 /* isian nilai didahulukan, cara memeriksa bergambar menyusul di bawahnya */
 .viz:has(:is(.mp,.cnb,.bd)>.lh){display:flex;flex-direction:column}.viz>:is(.mp,.cnb,.bd):has(>.lh){display:contents}.viz :is(.mp,.cnb,.bd)>.lh{order:9}.viz:has(:is(.mp,.cnb,.bd)>.lh)>.vout{order:8}
 .atl-quiz{display:none} /* kuis gambar, gambarnya tidak ikut di aplikasi ini */
+.g2 .blk{margin-top:0}.spv{margin:10px 4px 0!important}.rkp p{margin:8px 0 0;line-height:1.6;overflow-wrap:anywhere}.rkp h3{margin:0}@media(max-width:900px){#nav{width:min(390px,calc(100% - 20px))}}
+.pxs+.btnrow.atas{margin-top:12px}
