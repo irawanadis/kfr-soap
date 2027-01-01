@@ -115,11 +115,18 @@ const SOAP = (() => {
       baris('Diagnosis', a.medis), baris('Masalah fungsi', a.fungsi), baris('Keterbatasan aktivitas', a.aktivitas), baris('Hambatan partisipasi', a.partisipasi), baris('Penyulit', a.penyulit),
       baris('Tujuan', r.tujuan), baris('Program', r.program), baris('Obat', r.obat), baris('Edukasi', r.edukasi), baris('Kewaspadaan', r.pantau), baris('Evaluasi', r.kontrol)]);
   }
+  /* baris hasil baca foto: nama isian di depan baris dibuang, tanggal diubah ke bentuk isian tanggal */
+  const tanpaLabel = t => isi(t).replace(/^(nama( pasien| lengkap)?|no\.? ?(rm|rekam medis)|nomor rm|rm|(tanggal|tgl\.?) ?lahir|ttl|ruang(an)?|poli|diagnos[ai]s?( (kerja|masuk|utama|medis|sementara))?|dx|keluhan utama|ku|rps|rpd|riwayat penyakit (sekarang|dahulu)|terapi|obat|lab(oratorium)?|penunjang)\s*[:;=]\s*/i, '');
+  function tanggal(t) {
+    const B = ['jan', 'feb', 'mar', 'apr', 'mei', 'jun', 'jul', 'agu', 'sep', 'okt', 'nov', 'des'], m = isi(t).match(/(\d{1,2})[\s\/.-]+(\d{1,2}|[a-z]{3,9})[\s\/.-]+(\d{4})/i); if (!m) return '';
+    const b = /\d/.test(m[2]) ? +m[2] : B.indexOf(m[2].slice(0, 3).toLowerCase()) + 1, d = new Date(Date.UTC(+m[3], b - 1, +m[1]));
+    return b > 0 && d.getUTCMonth() === b - 1 && d.getUTCDate() === +m[1] ? d.toISOString().slice(0, 10) : '';
+  }
   function kepala(p) {
     const u = p.lahir && umur(p.lahir, p.tgl), th = u ? (u.th < 5 ? `${u.th} tahun ${u.bl} bulan` : `${u.th} tahun`) : isi(p.usia) && `${p.usia} tahun`;
     return [[isi(p.nama), isi(p.rm) && `RM ${p.rm}`, p.jk && (p.jk === 'P' ? 'Perempuan' : 'Laki-laki'), th].filter(Boolean).join(', '),
       [p.tgl && new Date(p.tgl + 'T00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }), isi(p.ruang), isi(p.dpjp) && `DPJP ${p.dpjp}`, isi(p.spv) && `SPV KFR ${p.spv}`].filter(Boolean).join(', ')].filter(Boolean).join('\n');
   }
-  return { f, angka, isi, umur, usia, imt, enam, teksEnam, ringkas, susun, resume, kepala, ttv };
+  return { f, angka, isi, umur, usia, imt, enam, teksEnam, ringkas, susun, resume, tanpaLabel, tanggal, kepala, ttv };
 })();
 if (typeof module !== 'undefined') module.exports = SOAP;
