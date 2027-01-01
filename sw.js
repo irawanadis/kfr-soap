@@ -6,6 +6,8 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || !e.request.url.startsWith(self.registration.scope)) return;
   e.respondWith((async () => {
     const c = await caches.open(C);
+    // pembaca teks foto 8 MB: diunduh sekali saat pertama dipakai, tanpa batas waktu
+    if (e.request.url.includes('/ocr/')) { const a = await c.match(e.request); if (a) return a; const r = await fetch(e.request); if (r.ok) await c.put(e.request, r.clone()); return r; }
     try { const r = await fetch(e.request, { cache: 'no-cache', signal: AbortSignal.timeout(6000) }); if (r.ok) await c.put(e.request, r.clone()); return r; }
     catch (x) { return await c.match(e.request, { ignoreSearch: true }) || (e.request.mode === 'navigate' ? c.match('./') : Response.error()); }
   })());

@@ -60,6 +60,7 @@ function hPasien() {
   const p = P();
   app.innerHTML = `${pita('Data pasien', `Tersimpan di perangkat ini saja dan terhapus otomatis ${SIMPAN_HARI} hari setelah terakhir diubah.`)}
   <section class="sheet"><div class="pxs">${D.px.map(q => `<button type="button" class="chip" data-px="${q.id}" aria-pressed="${q.id === D.cur}">${esc(isi(q.nama) || 'Tanpa nama')}</button>`).join('')}<button type="button" class="chip baru" id="baru">+ Pasien baru</button></div></section>
+  <section class="sheet"><details class="d" id="foto"><summary>Salin dari foto rekam medik</summary><div id="fb"></div></details></section>
   <section class="sheet"><h2>Identitas</h2><div class="g2">${teks('nama', 'Nama pasien', { w: 'dua' })}${teks('rm', 'Nomor RM', { m: 'numeric' })}${pilih('jk', 'Jenis kelamin', [['L', 'Laki-laki'], ['P', 'Perempuan']])}
    ${teks('lahir', 'Tanggal lahir', { t: 'date' })}${angkaF('usia', 'atau usia (tahun)')}${angkaF('bb', 'Berat badan (kg)')}${angkaF('tb', 'Tinggi badan (cm)')}${teks('tgl', 'Tanggal periksa', { t: 'date' })}${teks('ruang', 'Poli atau ruang')}${pilih('spv', 'SPV rehab medik', SPV, { w: 'dua' })}${area('dxk', 'Diagnosis pengonsul', { r: 1, w: 'dua', ph: 'Diagnosis dari bagian yang mengonsulkan' })}${teks('dpjp', 'DPJP', { w: 'dua' })}</div><p class="ket" id="ring"></p></section>
   <section class="sheet"><h2>Kondisi utama</h2><p class="muted">Pilih bila ada. Aplikasi akan menyarankan pemeriksaan, masalah, tujuan, dan program yang sesuai.</p><label class="fl">Cari kondisi<input class="txt" id="kq" type="search" placeholder="Contoh: stroke, OA lutut, PPOK" autocomplete="off"></label><div id="kl"></div></section>
@@ -79,7 +80,54 @@ function hPasien() {
     $$('[data-f]').forEach(b => b.onclick = () => { P().fase = P().fase === b.dataset.f ? '' : b.dataset.f; simpan(); kl(); });
     if (c) $('#kx').onclick = () => { P().kond = P().fase = ''; simpan(); kl(); };
   };
-  $('#kq').oninput = kl; kl();
+  $('#kq').oninput = kl; kl(); hFoto(); if (baca) $('#foto').open = true;
+}
+
+/* ---------- salin dari foto: teks dibaca di perangkat, foto tidak dikirim dan tidak disimpan */
+let baca; // baris hasil baca untuk pasien yang sedang dibuka: { id, l: [teks], p: Set(nomor terpilih) }
+const TUJU = [['dxk', 'Diagnosis pengonsul'], ['S.ku', 'Keluhan utama'], ['S.rps', 'Riwayat sekarang'], ['S.rpd', 'Riwayat dahulu'], ['S.obat', 'Obat dan alergi'], ['O.penunjang', 'Penunjang'], ['nama', 'Nama'], ['rm', 'Nomor RM'], ['lahir', 'Tanggal lahir'], ['ruang', 'Ruang']];
+async function bacaFoto(berkas, maju) {
+  if (!window.Tesseract) await new Promise((ya, tidak) => { const s = document.createElement('script'); s.src = 'ocr/tesseract.min.js'; s.onload = ya; s.onerror = () => { s.remove(); tidak(new Error('unduh')); }; document.head.append(s); });
+  const akar = new URL('ocr/', document.baseURI).href, w = await Tesseract.createWorker(['ind', 'eng'], 1, { workerPath: akar + 'worker.min.js', workerBlobURL: false, corePath: akar + 'tesseract-core-simd-lstm.wasm.js', langPath: akar.slice(0, -1), cacheMethod: 'none', logger: m => m.status === 'recognizing text' && maju(m.progress) });
+  try {
+    await w.setParameters({ thresholding_method: '2', preserve_interword_spaces: '0' }); // ambang setempat, tahan bayangan di foto
+    const teks = [];
+    for (const b of berkas) {
+      const g = await createImageBitmap(b, { imageOrientation: 'from-image' }), k = Math.min(2, 2600 / Math.max(g.width, g.height)), c = document.createElement('canvas'); // huruf kecil perlu dibesarkan, foto 12 MP perlu dikecilkan
+      c.width = g.width * k; c.height = g.height * k; c.getContext('2d').drawImage(g, 0, 0, c.width, c.height); g.close();
+      const { data } = await w.recognize(c, {}, { text: true }); c.width = 0; teks.push(data.text);
+    }
+    return teks.join('\n');
+  } finally { w.terminate(); }
+}
+const jadiBaris = t => t.split('\n').map(x => x.replace(/\s+/g, ' ').trim()).filter(x => (x.match(/[a-z0-9]/gi) || []).length > 1);
+function hFoto() {
+  const h = $('#fb'); if (!h) return; if (baca && baca.id !== D.cur) baca = null;
+  h.innerHTML = `<p class="muted">Foto dibaca di perangkat ini, tidak dikirim dan tidak disimpan aplikasi. Hasil terbaik untuk teks cetak atau layar yang difoto lurus dan dekat. Tulisan tangan umumnya tidak terbaca.</p>
+   <div class="btnrow"><label class="btn ghost" for="fk">Ambil foto</label><input type="file" id="fk" class="sr" accept="image/*" capture="environment"><label class="btn ghost" for="fg">Pilih dari galeri</label><input type="file" id="fg" class="sr" accept="image/*" multiple><button type="button" class="btn ghost" id="ft">Tempel teks</button></div><p class="ket" id="fs" role="status"></p>
+   <div id="ftb" hidden><textarea class="txt" id="ftx" rows="4" aria-label="Teks yang ditempel" placeholder="Tempel teks dari RME atau dari Live Text di foto"></textarea><div class="btnrow"><button type="button" class="btn ghost" id="fto">Pakai teks ini</button></div></div>
+   ${baca ? `<h3>Ketuk baris yang dibutuhkan</h3><div class="brs">${baca.l.map((t, i) => `<button type="button" class="kp" data-l="${i}" aria-pressed="${baca.p.has(i)}">${esc(t)}</button>`).join('')}</div><div class="tuju"><b id="fn"></b><div class="chips">${TUJU.map(([k, l]) => `<button type="button" class="chip" data-t2="${k}">${l}</button>`).join('')}</div></div><button type="button" class="tautan" id="fx">Buang hasil baca</button>` : ''}`;
+  const stat = t => { const e = $('#fs'); if (e) e.textContent = t; }, id = D.cur;
+  const pakai = t => { const l = jadiBaris(t); if (!l.length) return stat('Tidak ada teks yang terbaca. Coba foto lebih dekat, lurus, dan terang.'); baca = { id, l: [...(baca?.id === id ? baca.l : []), ...l], p: baca?.id === id ? baca.p : new Set() }; if (D.cur === id) hFoto(); };
+  const ambilFoto = async e => {
+    const b = [...e.target.files]; e.target.value = ''; if (!b.length) return; $$('#fk,#fg').forEach(i => i.disabled = true); stat('Menyiapkan pembaca teks. Pertama kali perlu mengunduh sekitar 8 MB.');
+    try { pakai(await bacaFoto(b, p => stat(`Membaca foto ${Math.round(p * 100)}%`))); } catch (x) { stat(x.message === 'unduh' || !navigator.onLine ? 'Pembaca teks belum terunduh. Sambungkan internet, lalu coba lagi.' : 'Foto tidak bisa dibaca. Coba foto lain, atau pakai Tempel teks.'); } finally { $$('#fk,#fg').forEach(i => i.disabled = false); }
+  };
+  $('#fk').onchange = $('#fg').onchange = ambilFoto;
+  $('#ft').onclick = () => { $('#ftb').hidden = false; $('#ftx').focus(); }; $('#fto').onclick = () => pakai($('#ftx').value);
+  if (!baca) return;
+  const hit = () => $('#fn').textContent = baca.p.size ? `Masukkan ${baca.p.size} baris ke:` : 'Pilih baris dulu, lalu pilih tujuannya.'; hit();
+  $$('[data-l]', h).forEach(b => b.onclick = () => { const i = +b.dataset.l, on = !baca.p.has(i); on ? baca.p.add(i) : baca.p.delete(i); b.setAttribute('aria-pressed', on); hit(); });
+  $$('[data-t2]', h).forEach(b => b.onclick = () => {
+    if (!baca.p.size) return toast('Pilih baris dulu.');
+    const k = b.dataset.t2, a = [...baca.p].sort((x, y) => x - y).map(i => SOAP.tanpaLabel(baca.l[i])), satu = ['nama', 'rm', 'lahir', 'ruang'].includes(k), lama = isi(ambil(P(), k));
+    const v = k === 'lahir' ? SOAP.tanggal(a.join(' ')) : a.reduce((x, y) => x + (/[.,;:]$/.test(x) || /^[a-z(+\d-]/.test(y) ? ' ' : ', ') + y); // baris sambungan disatukan, butir baru diberi koma
+    if (!v) return toast('Tanggal tidak terbaca. Isi manual.');
+    if (satu && lama && lama !== v && !confirm(`Ganti isian "${lama}"?`)) return;
+    taruh(P(), k, satu || !lama ? v : lama + '\n' + v); simpan(); const e = $(`[data-b="${k}"]`); if (e) { e.value = ambil(P(), k); if (e.tagName === 'TEXTAREA') tinggi(e); e.dispatchEvent(new Event('input')); }
+    baca.p.forEach(i => $(`[data-l="${i}"]`, h).classList.add('dip')); baca.p.clear(); $$('[data-l]', h).forEach(x => x.setAttribute('aria-pressed', false)); hit(); toast(`Masuk ke ${b.textContent}. Cocokkan dengan foto.`);
+  });
+  $('#fx').onclick = () => { baca = null; hFoto(); };
 }
 
 /* ---------- 2. periksa */

@@ -14,6 +14,7 @@ A.equal(S.enam({ d: '' }), null);
 A.equal(S.ringkas({ big: 'Baik', in: [['Usia (tahun)', '60'], ['Waktu (detik)', '14.3']] }, 'TUG'), 'TUG: Baik (Waktu 14,3 detik)');
 A.equal(S.ringkas({ big: 'Risiko', in: [['1Nyeri dada?', 'Ya'], ['2Jatuh', 'Tidak'], ['EF <40%', 'ya'], ['Lingkar perut (cm, opsional)', '80'], ['CRP (mg/L), kosongkan bila tidak ada', '5']] }, 'X'), 'X: Risiko (Nyeri dada? Ya; EF <40%; Lingkar perut 80 cm; CRP 5 mg/L)');
 A.equal(S.ringkas({ big: 'BASDAI = 5 · aktif', in: [] }, 'BASDAI'), 'BASDAI = 5, aktif'); A.equal(S.ringkas({ big: 'CDAI 9 → sedang' }, 'RA'), 'RA: CDAI 9: sedang');
+A.equal(S.tanpaLabel('Diagnosis kerja : Stroke infark'), 'Stroke infark'); A.equal(S.tanpaLabel('Lab : Hb 12'), 'Hb 12'); A.equal(S.tanpaLabel('Obat pulang habis'), 'Obat pulang habis'); A.equal(S.tanggal('Semarang, 12-05-1961'), '1961-05-12'); A.equal(S.tanggal('3 Agustus 1970'), '1970-08-03'); A.equal(S.tanggal('31/02/1970'), '');
 console.log('rumus: lulus');
 
 const AKAR = path.join(__dirname, '..'), MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
@@ -51,6 +52,13 @@ const srv = http.createServer((q, s) => { const f = path.join(AKAR, decodeURICom
   // data hilang 7 hari setelah perubahan terakhir
   await p.clock.runFor(1000); await p.evaluate(() => { const d = JSON.parse(localStorage['kfr-soap-1']); d.px.find(x => x.nama === 'Pasien Uji').at -= 7.1 * 864e5; d.px.find(x => x.nama === 'Pasien Dua').at -= 6 * 864e5; localStorage['kfr-soap-1'] = JSON.stringify(d); }); await p.reload(); A(!(await p.evaluate(() => localStorage['kfr-soap-1'])).includes('Pasien Uji'), 'data lama tidak terhapus'); A((await p.evaluate(() => localStorage['kfr-soap-1'])).includes('Pasien Dua'), 'data 6 hari ikut terhapus');
   A.deepEqual(galat, []); console.log('alur HP: lulus'); await c.close();
+  // foto: teks dibaca di perangkat, dipilih, lalu masuk ke isian
+  const fc = await b.newContext({ viewport: { width: 390, height: 844 }, locale: 'id-ID', serviceWorkers: 'block' }), fp = await fc.newPage(), keluar = []; fp.on('request', q => { if (!q.url().startsWith(U) && !/^(data|blob):/.test(q.url())) keluar.push(q.url()); }); fp.on('pageerror', e => keluar.push(e.message));
+  const gb = await fc.newPage(); await gb.setViewportSize({ width: 1100, height: 420 }); await gb.setContent('<body style="background:#eee;font:30px/1.8 sans-serif;padding:30px">Tanggal Lahir : 12-05-1961<br>Diagnosis kerja : Stroke infark hemisfer kiri<br>Hipertensi stage II<br>Terapi : Aspirin 1x80 mg'); const jpg = await gb.screenshot({ type: 'jpeg', quality: 80 });
+  await fp.goto(U); await fp.click('#foto summary'); await fp.setInputFiles('#fg', { name: 'a.jpg', mimeType: 'image/jpeg', buffer: jpg }); await fp.waitForSelector('[data-l]', { timeout: 60000 });
+  await fp.getByRole('button', { name: /Stroke infark/ }).click(); await fp.getByRole('button', { name: /Hipertensi/ }).click(); await fp.click('[data-t2=dxk]'); A.equal(await fp.inputValue('[data-b=dxk]'), 'Stroke infark hemisfer kiri, Hipertensi stage II');
+  await fp.getByRole('button', { name: /Lahir/ }).click(); await fp.click('[data-t2=lahir]'); A.equal(await fp.inputValue('[data-b=lahir]'), '1961-05-12'); A(await fp.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'foto melebar'); if (foto) await fp.screenshot({ path: foto + '/10-foto.png' });
+  A.deepEqual(keluar, []); await fc.close(); console.log('foto: lulus');
   // luar jaringan
   const o = await b.newContext(), q = await o.newPage(); await q.goto(U); await q.evaluate(() => navigator.serviceWorker.ready); await q.waitForFunction(async () => (await (await caches.open('kfr-soap-v1')).keys()).length >= 14); srv.closeAllConnections(); await new Promise(k => srv.close(k)); await q.reload(); A.match(await q.textContent('h1'), /Data pasien/); console.log('luar jaringan: lulus'); await b.close();
 })().catch(e => { console.error(e); process.exit(1); });
