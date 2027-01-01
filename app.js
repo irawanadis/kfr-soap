@@ -3,15 +3,16 @@
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const { f, angka, isi } = SOAP, app = $('#app');
-const KUNCI = 'kfr-soap-1', SIMPAN_JAM = 24;
+const KUNCI = 'kfr-soap-1', SIMPAN_HARI = 7;
+const SPV = ['dr. SWD', 'dr. EA', 'dr. RT', 'dr. RH', 'dr. NM', 'dr. RDH', 'dr. THA', 'dr. DHIK', 'dr. Intan'];
 const hariIni = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-const kosong = () => ({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), at: Date.now(), nama: '', rm: '', lahir: '', usia: '', jk: '', bb: '', tb: '', ruang: '', dpjp: '', tgl: hariIni(),
+const kosong = () => ({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), at: Date.now(), nama: '', rm: '', lahir: '', usia: '', jk: '', bb: '', tb: '', ruang: '', dpjp: '', spv: '', dxk: '', tgl: hariIni(),
   S: {}, V: {}, O: {}, A: {}, P: {}, res: [], kond: '', fase: '', w6: null, ed: {} });
 
-/* ---------- penyimpanan: hanya di perangkat ini, dihapus 24 jam setelah terakhir diubah */
+/* ---------- penyimpanan: hanya di perangkat ini, dihapus 7 hari setelah terakhir diubah */
 let D = { cur: '', px: [], set: {} };
 try { const s = JSON.parse(localStorage.getItem(KUNCI) || 'null'); if (s && Array.isArray(s.px)) D = { cur: s.cur, px: s.px.filter(p => p && Array.isArray(p.res)).map(p => ({ ...kosong(), ...p })), set: s.set || {} }; } catch (e) { /* data rusak: mulai kosong */ }
-const buang = () => { const n = D.px.length; D.px = D.px.filter(p => Date.now() - p.at < SIMPAN_JAM * 36e5); return n !== D.px.length; };
+const buang = () => { const n = D.px.length; D.px = D.px.filter(p => Date.now() - p.at < SIMPAN_HARI * 864e5); return n !== D.px.length; };
 let tt, pernahGagal = false;
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 3200); }
 function tulis() { try { localStorage.setItem(KUNCI, JSON.stringify(D)); } catch (e) { if (!pernahGagal) toast('Penyimpanan browser diblokir atau penuh. Jangan tutup halaman sebelum SOAP disalin.'); pernahGagal = true; } }
@@ -24,11 +25,11 @@ const kond = () => DATA.kond.find(k => k.id === P().kond);
 const usia = () => SOAP.usia(P());
 
 /* ---------- komponen isian */
-const IK = { pasien: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.500 3.500-7 8-7s8 2.500 8 7"/>', periksa: '<circle cx="12" cy="14" r="7"/><path d="M12 14V10M9.500 3h5M12 3v4"/>', rencana: '<path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>', soap: '<path d="M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h6"/>', tema: '<path d="M12 4a8 8 0 1 0 8 8 6.500 6.500 0 0 1-8-8z"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>' };
+const IK = { pasien: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.500 3.500-7 8-7s8 2.500 8 7"/>', periksa: '<circle cx="12" cy="14" r="7"/><path d="M12 14V10M9.500 3h5M12 3v4"/>', rencana: '<path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>', rekap: '<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-3.800 2.800-6 6.500-6s6.500 2.200 6.500 6M17 7h4.500M17 11h4.500M18.500 15h3"/>', soap: '<path d="M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h6"/>', tema: '<path d="M12 4a8 8 0 1 0 8 8 6.500 6.500 0 0 1-8-8z"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>' };
 const ik = n => `<svg viewBox="0 0 24 24" class="ik" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IK[n]}</svg>`;
 const teks = (k, l, o = {}) => `<label class="fl ${o.w || ''}">${l}<input class="txt" data-b="${k}" type="${o.t || 'text'}" ${o.m ? `inputmode="${o.m}"` : ''} ${o.ph ? `placeholder="${o.ph}"` : ''} ${o.max ? `maxlength="${o.max}"` : ''} autocomplete="off" value="${esc(ambil(P(), k) ?? '')}"></label>`;
 const angkaF = (k, l, o = {}) => teks(k, l, { m: 'decimal', max: 7, ...o });
-const area = (k, l, o = {}) => `<div class="fl blk"><label for="b-${k}">${l}</label>${o.n ? `<button type="button" class="nrm" data-n="${k}" data-v="${esc(o.n)}">Normal</button>` : ''}<textarea class="txt" id="b-${k}" data-b="${k}" rows="${o.r || 2}" ${o.ph ? `placeholder="${esc(o.ph)}"` : ''}>${esc(ambil(P(), k) ?? '')}</textarea></div>`;
+const area = (k, l, o = {}) => `<div class="fl blk ${o.w || ''}"><label for="b-${k}">${l}</label>${o.n ? `<button type="button" class="nrm" data-n="${k}" data-v="${esc(o.n)}">Normal</button>` : ''}<textarea class="txt" id="b-${k}" data-b="${k}" rows="${o.r || 2}" ${o.ph ? `placeholder="${esc(o.ph)}"` : ''}>${esc(ambil(P(), k) ?? '')}</textarea></div>`;
 const pilih = (k, l, a, o = {}) => `<label class="fl ${o.w || ''}">${l}<select class="fsel" data-b="${k}"><option value="">Pilih</option>${a.map(x => { const [v, t] = Array.isArray(x) ? x : [x, x]; return `<option value="${esc(v)}" ${String(ambil(P(), k) ?? '') === v ? 'selected' : ''}>${esc(t)}</option>`; }).join('')}</select></label>`;
 const tinggi = t => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; };
 function ikat(r, cb) {
@@ -57,10 +58,10 @@ const maju = (h, t) => `<div class="maju"><a class="btn" href="#/${h}">${t}</a><
 /* ---------- 1. pasien */
 function hPasien() {
   const p = P();
-  app.innerHTML = `${pita('Data pasien', `Tersimpan di perangkat ini saja dan terhapus otomatis ${SIMPAN_JAM} jam setelah terakhir diubah.`)}
+  app.innerHTML = `${pita('Data pasien', `Tersimpan di perangkat ini saja dan terhapus otomatis ${SIMPAN_HARI} hari setelah terakhir diubah.`)}
   <section class="sheet"><div class="pxs">${D.px.map(q => `<button type="button" class="chip" data-px="${q.id}" aria-pressed="${q.id === D.cur}">${esc(isi(q.nama) || 'Tanpa nama')}</button>`).join('')}<button type="button" class="chip baru" id="baru">+ Pasien baru</button></div></section>
   <section class="sheet"><h2>Identitas</h2><div class="g2">${teks('nama', 'Nama pasien', { w: 'dua' })}${teks('rm', 'Nomor RM', { m: 'numeric' })}${pilih('jk', 'Jenis kelamin', [['L', 'Laki-laki'], ['P', 'Perempuan']])}
-   ${teks('lahir', 'Tanggal lahir', { t: 'date' })}${angkaF('usia', 'atau usia (tahun)')}${angkaF('bb', 'Berat badan (kg)')}${angkaF('tb', 'Tinggi badan (cm)')}${teks('tgl', 'Tanggal periksa', { t: 'date' })}${teks('ruang', 'Poli atau ruang')}${teks('dpjp', 'DPJP', { w: 'dua' })}</div><p class="ket" id="ring"></p></section>
+   ${teks('lahir', 'Tanggal lahir', { t: 'date' })}${angkaF('usia', 'atau usia (tahun)')}${angkaF('bb', 'Berat badan (kg)')}${angkaF('tb', 'Tinggi badan (cm)')}${teks('tgl', 'Tanggal periksa', { t: 'date' })}${teks('ruang', 'Poli atau ruang')}${pilih('spv', 'SPV rehab medik', SPV, { w: 'dua' })}${area('dxk', 'Diagnosis pengonsul', { r: 1, w: 'dua', ph: 'Diagnosis dari bagian yang mengonsulkan' })}${teks('dpjp', 'DPJP', { w: 'dua' })}</div><p class="ket" id="ring"></p></section>
   <section class="sheet"><h2>Kondisi utama</h2><p class="muted">Pilih bila ada. Aplikasi akan menyarankan pemeriksaan, masalah, tujuan, dan program yang sesuai.</p><label class="fl">Cari kondisi<input class="txt" id="kq" type="search" placeholder="Contoh: stroke, OA lutut, PPOK" autocomplete="off"></label><div id="kl"></div></section>
   <section class="sheet"><h2>Subjektif</h2>${area('S.ku', 'Keluhan utama')}${area('S.rps', 'Riwayat penyakit sekarang', { r: 3 })}${area('S.rpd', 'Riwayat penyakit dahulu')}${area('S.obat', 'Obat dan alergi')}
    ${area('S.fungsi', 'Riwayat fungsional', { ph: 'Kemampuan sebelum dan sesudah sakit: jalan, naik tangga, mandi, berpakaian' })}${area('S.sosial', 'Sosial dan pekerjaan', { ph: 'Pekerjaan, rumah, tangga, pendamping' })}${area('S.rpk', 'Riwayat keluarga')}${area('S.harap', 'Harapan pasien')}</section>
@@ -295,7 +296,7 @@ function hSoap() {
   const p = P(), g = SOAP.susun(p), kini = k => p.ed[k] ? p.ed[k].t : g[k];
   app.innerHTML = `${pita('SOAP siap salin', siapa())}<section class="sheet"><div class="btnrow atas"><button type="button" class="btn" id="semua">Salin semua</button><label class="cek"><input type="checkbox" id="idn" ${D.set.tanpaId ? '' : 'checked'}> Sertakan identitas</label></div><pre id="kpl"></pre></section>
   ${Object.keys(NAMA).map(k => { const basi = p.ed[k] && p.ed[k].d !== g[k]; return `<section class="sheet sp"><div class="sph"><h2>${NAMA[k]}</h2><button type="button" class="btn ghost" data-s="${k}">Salin ${k}</button></div><textarea class="txt" data-t="${k}" rows="3" aria-label="${NAMA[k]}" placeholder="Belum ada isian">${esc(kini(k))}</textarea>${p.ed[k] ? `<p class="${basi ? 'flag' : 'ket'}">${basi ? 'Isian pemeriksaan berubah setelah teks ini Anda edit, jadi perubahannya belum masuk.' : 'Teks ini sudah Anda edit.'} <button type="button" class="tautan" data-u="${k}">Susun ulang dari isian</button></p>` : ''}</section>`; }).join('')}
-  <p class="aid">Baca ulang sebelum menempel ke RME. Interpretasi aplikasi adalah alat bantu, keputusan klinis tetap pada dokter.</p>`;
+  <p class="aid">Baca ulang sebelum menempel ke RME. Interpretasi aplikasi adalah alat bantu, keputusan klinis tetap pada dokter.</p>${maju('rekap', 'Lihat rekap pasien')}`;
   const kep = () => { const id = $('#idn').checked; $('#kpl').textContent = id ? SOAP.kepala(P()) || 'Identitas belum diisi.' : ''; $('#kpl').hidden = !id; }; kep();
   $('#idn').onchange = e => { D.set.tanpaId = !e.target.checked; tulis(); kep(); };
   $$('[data-t]').forEach(t => { tinggi(t); t.oninput = () => { const k = t.dataset.t; if (t.value === g[k]) delete p.ed[k]; else p.ed[k] = { t: t.value, d: p.ed[k]?.d ?? g[k] }; simpan(); tinggi(t); }; });
@@ -304,11 +305,29 @@ function hSoap() {
   $('#semua').onclick = e => salin([$('#idn').checked && SOAP.kepala(P()), ...Object.keys(NAMA).map(k => { const t = $(`[data-t=${k}]`).value.trim(); return t && `${k}:\n${t}`; })].filter(Boolean).join('\n\n'), e.target);
 }
 
+/* ---------- 5. rekap untuk visite */
+let saring = '';
+function hRekap() {
+  const ada = D.px.filter(p => isi(p.nama) || isi(p.rm)), kunci = p => p.spv || 'SPV belum dipilih', urut = [...SPV, 'SPV belum dipilih'];
+  const grup = urut.map(s => [s, ada.filter(p => kunci(p) === s).sort((a, b) => isi(a.ruang).localeCompare(isi(b.ruang), 'id', { numeric: true }))]).filter(x => x[1].length);
+  if (!grup.some(x => x[0] === saring)) saring = '';
+  const tampil = grup.filter(x => !saring || x[0] === saring), tgl = t => new Date(t + 'T00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+  const kurang = p => { const g = SOAP.susun(p); return Object.keys(NAMA).filter(k => !isi(p.ed[k] ? p.ed[k].t : g[k])).map(k => NAMA[k]); };
+  app.innerHTML = `${pita('Rekap pasien', `${ada.length} pasien. Data tersimpan ${SIMPAN_HARI} hari setelah terakhir diubah.`)}
+  ${grup.length ? `<section class="sheet">${grup.length > 1 ? `<div class="pxs">${[['', 'Semua'], ...grup.map(x => [x[0], `${x[0]} (${x[1].length})`])].map(([v, t]) => `<button type="button" class="chip" data-sp="${v}" aria-pressed="${v === saring}">${esc(t)}</button>`).join('')}</div>` : ''}<div class="btnrow atas"><button type="button" class="btn" id="srk">Salin semua resume</button></div></section>
+  ${tampil.map(([s, a]) => `<h2 class="spv">${esc(s)}</h2>${a.map(p => { const k = kurang(p), ed = Object.keys(p.ed).length; return `<section class="sheet rkp"><div class="sph"><h3>${esc(isi(p.nama) || 'RM ' + p.rm)}</h3><span class="muted">${p.tgl ? esc(tgl(p.tgl)) : ''}</span></div>${SOAP.resume(p).split('\n').map(b => { const m = b.match(/^([A-Z][^:.]{2,25}): (.*)$/); return `<p>${m ? `<b>${esc(m[1])}:</b> ${esc(m[2])}` : esc(b)}</p>`; }).join('')}${k.length ? `<p class="flag">Belum diisi: ${k.join(', ')}.</p>` : ''}${ed ? '<p class="flag">Teks SOAP pasien ini pernah diedit langsung. Resume mengikuti isian, jadi cek juga teks SOAP-nya.</p>' : ''}
+   <div class="btnrow"><button type="button" class="btn ghost" data-rs="${p.id}">Salin resume</button><button type="button" class="btn ghost" data-bk="${p.id}">Buka SOAP</button></div></section>`; }).join('')}`).join('')}` : '<section class="sheet"><p>Belum ada pasien. Isi nama atau nomor RM di <a href="#/pasien">halaman Pasien</a>.</p></section>'}`;
+  $$('[data-sp]').forEach(b => b.onclick = () => { saring = b.dataset.sp; hRekap(); });
+  $$('[data-rs]').forEach(b => b.onclick = () => salin(SOAP.resume(D.px.find(p => p.id === b.dataset.rs)), b));
+  $$('[data-bk]').forEach(b => b.onclick = () => { D.cur = b.dataset.bk; tulis(); location.hash = '#/soap'; });
+  if (grup.length) $('#srk').onclick = e => salin(tampil.map(([s, a]) => `${s}\n\n${a.map((p, i) => `${i + 1}. ${SOAP.resume(p)}`).join('\n\n')}`).join('\n\n\n'), e.target);
+}
+
 /* ---------- rute, tema, pemasangan */
 function rute() {
   KFR.stopAnim(); clearInterval(iv6); const [a, b, c] = location.hash.replace(/^#\/?/, '').split('/'); if (buang()) { if (!D.px.length) D.px.push(kosong()); if (!P()) D.cur = D.px[0].id; tulis(); }
-  ({ pasien: hPasien, periksa: hPeriksa, rencana: hRencana, soap: hSoap, tes: () => hTes(b, c) }[a] || hPasien)();
-  const kini = a === 'tes' ? 'periksa' : ['periksa', 'rencana', 'soap'].includes(a) ? a : 'pasien'; $$('#nav a').forEach(l => l.dataset.i === kini ? l.setAttribute('aria-current', 'page') : l.removeAttribute('aria-current'));
+  ({ pasien: hPasien, periksa: hPeriksa, rencana: hRencana, soap: hSoap, rekap: hRekap, tes: () => hTes(b, c) }[a] || hPasien)();
+  const kini = a === 'tes' ? 'periksa' : ['periksa', 'rencana', 'soap', 'rekap'].includes(a) ? a : 'pasien'; $$('#nav a').forEach(l => l.dataset.i === kini ? l.setAttribute('aria-current', 'page') : l.removeAttribute('aria-current'));
   $('#sky').style.setProperty('--h', $('.band').getBoundingClientRect().bottom + scrollY + 'px'); document.title = $('h1').textContent + ' | SOAP KFR';
 }
 $$('#nav a').forEach(a => a.insertAdjacentHTML('afterbegin', ik(a.dataset.i))); $('#tema').innerHTML = ik('tema');
