@@ -34,3 +34,14 @@ details.d>summary{min-height:48px;display:flex;align-items:center;font-weight:65
 .brs{display:grid;gap:6px;margin:8px 0}.brs .kp{padding:10px 14px;min-height:44px}.brs .dip:not([aria-pressed=true]){color:var(--c-text-2);box-shadow:inset 4px 0 0 var(--c-success)}
 .tuju{position:sticky;bottom:calc(86px + env(safe-area-inset-bottom));background:var(--c-primary-soft);border-radius:14px;padding:12px;margin-top:10px}.tuju .chip{background:var(--c-surface);padding:8px 12px;min-height:44px}
 @media(max-width:900px){.tuju .chips{flex-wrap:nowrap;overflow-x:auto}.tuju .chip{flex:none}}
+/* HP: tulisan lebih kecil dan jarak rapat. Target sentuh tetap 44px. */
+@media(max-width:700px){
+html{font-size:87.5%;--fmin:.86rem}body{line-height:1.45}#app{gap:8px;padding:10px 10px 32px!important}
+.sheet{padding:12px 14px;border-radius:16px}.sheet h2{margin-bottom:6px}.band{padding:4px 0 12px!important}.band h1{font-size:1.6rem}.band p{margin-top:2px!important}.band+*{margin-top:2px!important}
+.g2,.g3{gap:8px;column-gap:8px}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g2+.g3,.g3+.g3{margin-top:8px}.blk{margin-top:8px}.blk>label{min-height:0;padding:0}.nrm{top:-14px}.ket{margin-top:8px}
+.viz input,.viz select,.viz textarea,.fsel,.txt,#q{font-size:1rem!important}.viz input:not([type=checkbox]):not([type=radio]):not([type=range]),.viz select,.viz textarea,.fsel,.txt,textarea.txt{min-height:44px;height:auto;margin-top:3px;padding:8px 11px;line-height:1.4}:is(.viz select,.fsel):not(.isnr select){padding-right:30px;background-position:right 6px center}
+.btn,.chip,.panels button{min-height:44px;padding:8px 13px}.maju .btn{min-height:48px}.chips,.pxs,.btnrow,.kps{gap:6px}.btnrow{margin:8px 0}.kpil{margin-top:8px;padding:10px}.kp{min-height:44px;padding:8px 12px}.kp small{font-size:max(var(--fmin),.88rem)}
+.cats a,.ilist a{margin-inline:-14px;padding:6px 36px 6px 14px;min-height:46px}.kotak{gap:6px;margin:8px 0}.kotak div{padding:9px 11px}details.d>summary{min-height:44px}.rkp p{margin-top:5px;line-height:1.5}.hsl{margin-top:6px}.hsl .ib{min-height:44px}.uji{padding:8px 0}
+}
+/* iPhone memperbesar layar bila isian yang disentuh di bawah 16px */
+@supports(-webkit-touch-callout:none){@media(max-width:700px){:is(.viz input,.viz select,.viz textarea,.fsel,.txt,#q):focus{font-size:16px!important}}}
